@@ -29,6 +29,13 @@ A Streamlit web application for generating personalized certificates from Word d
 pip install -r requirements.txt
 ```
 
+## Running Tests
+
+```bash
+pip install pytest
+python -m pytest
+```
+
 ## Usage
 
 ### Local secrets via `.env` (recommended)
@@ -249,6 +256,9 @@ To deploy on Azure App Service:
 4. Configure port binding in Azure portal
 
 ## Version History
+
+- **0.6.1** (2026-12-20)
+   - Fixed: names in the Certificate Holders List are HTML-escaped, so markup in an imported or typed name is shown as text instead of being rendered
 
 - **0.6** (2026-02-15)
    - Added Azure Content Understanding analyzer integration with asynchronous processing

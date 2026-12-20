@@ -9,7 +9,12 @@ load_dotenv(override=True)
 
 # Import from local modules
 from certificate_generator import generate_multi_certificate
-from data_utils import format_date_no_leading_zeros, parse_csv_file, parse_dates_in_people_list
+from data_utils import (
+    format_date_no_leading_zeros,
+    format_person_name_html,
+    parse_csv_file,
+    parse_dates_in_people_list,
+)
 from analyzer_client import (
     AnalyzerApiError,
     AnalyzerConfigError,
@@ -430,16 +435,13 @@ def render_people_list():
     for idx, person in enumerate(st.session_state.people_list):
         current_gender = person.get('gender', 'female')
         
-        # Color scheme
-        dot = '🔵' if current_gender == 'male' else '🔴'
-        text_color = '#1976D2' if current_gender == 'male' else '#C2185B'  # Blue for male, pink for female
-        
         col1, col2, col3, col4 = st.columns([3, 3, 1.5, 1])
         
         with col1:
-            # Add warning indicator and colored dot + text
-            warning = "⚠️ " if not person.get('gender_detected', True) else ""
-            st.markdown(f"{warning}{dot} <span style='color: {text_color}; font-weight: 500;'>{person['name']}</span>", unsafe_allow_html=True)
+            name_html = format_person_name_html(
+                person['name'], current_gender, person.get('gender_detected', True)
+            )
+            st.markdown(name_html, unsafe_allow_html=True)
         
         with col2:
             st.text(person.get('dob_raw', person['dob']))
@@ -579,7 +581,7 @@ def render_sidebar():
         )
 
         st.divider()
-        st.caption("Version 0.6 - Analyzer Integration & .env Support")
+        st.caption("Version 0.6.1 - Analyzer Integration & .env Support")
 
 
 def main():
