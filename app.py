@@ -581,7 +581,7 @@ def render_sidebar():
         )
 
         st.divider()
-        st.caption("Version 0.6.1 - Analyzer Integration & .env Support")
+        st.caption("Version 0.6.2 - Analyzer Integration & .env Support")
 
 
 def main():

@@ -36,6 +36,16 @@ pip install pytest
 python -m pytest
 ```
 
+## Updating Dependencies
+
+`requirements.in` lists the direct dependencies. `requirements.txt` is a lockfile generated from it, with exact versions and hashes; don't edit it by hand. After changing `requirements.in`, regenerate the lockfile with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.11 --generate-hashes -o requirements.txt
+```
+
+Add `--upgrade` to move every package to its latest allowed version. The Docker image installs the lockfile with `pip install --require-hashes`.
+
 ## Usage
 
 ### Local secrets via `.env` (recommended)
@@ -256,6 +266,11 @@ To deploy on Azure App Service:
 4. Configure port binding in Azure portal
 
 ## Version History
+
+- **0.6.2** (2026-12-20)
+   - Docker image runs as a non-root user, uses a base image pinned by version and digest, and keeps Streamlit's CORS and XSRF protection on
+   - Fixed the container health check, which called `curl`; that isn't in the slim image
+   - Dependencies are locked with hashes in `requirements.txt`; edit `requirements.in` instead
 
 - **0.6.1** (2026-12-20)
    - Fixed: names in the Certificate Holders List are HTML-escaped, so markup in an imported or typed name is shown as text instead of being rendered
