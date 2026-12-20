@@ -7,6 +7,7 @@ Includes date formatting, CSV parsing, and gender detection.
 
 from io import StringIO
 import csv
+import html
 from dateutil import parser as date_parser
 from czech_names import MALE_NAMES, FEMALE_NAMES
 
@@ -24,6 +25,24 @@ def format_date_no_leading_zeros(day, month, year):
         Formatted date string
     """
     return f"{day}. {month}. {year}"
+
+
+def format_person_name_html(name, gender, gender_detected):
+    """
+    Builds the HTML snippet for a person's name in the people list.
+
+    Args:
+        name: Person's full name (untrusted - from CSV, analyzer or manual input)
+        gender: 'male' or 'female'
+        gender_detected: False adds a warning indicator
+
+    Returns:
+        HTML string for st.markdown(..., unsafe_allow_html=True)
+    """
+    dot = '🔵' if gender == 'male' else '🔴'
+    text_color = '#1976D2' if gender == 'male' else '#C2185B'
+    warning = "⚠️ " if not gender_detected else ""
+    return f"{warning}{dot} <span style='color: {text_color}; font-weight: 500;'>{html.escape(name)}</span>"
 
 
 def detect_gender_from_name(full_name):
