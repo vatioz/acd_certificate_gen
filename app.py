@@ -23,6 +23,9 @@ from analyzer_client import (
     map_analyzer_result_to_people,
     upload_pdf_to_blob_and_get_sas_url,
 )
+from error_reporting import configure_logging, report_error
+
+configure_logging()
 
 
 def initialize_session_state():
@@ -170,11 +173,11 @@ def render_analyzer_uploader():
             st.success("✅ File uploaded to Blob and analysis job submitted. Waiting for results...")
             st.rerun()
         except AnalyzerConfigError as e:
-            st.error(f"❌ Analyzer configuration error: {str(e)}")
+            st.error(f"❌ Analyzer configuration error: {report_error('Analyzer submit', e)}")
         except AnalyzerApiError as e:
-            st.error(f"❌ Analyzer API error: {str(e)}")
+            st.error(f"❌ Analyzer API error: {report_error('Analyzer submit', e)}")
         except Exception as e:
-            st.error(f"❌ Unexpected analyzer error: {str(e)}")
+            st.error(f"❌ Unexpected analyzer error: {report_error('Analyzer submit', e)}")
 
     status = st.session_state.analyzer_status
 
@@ -208,15 +211,9 @@ def render_analyzer_uploader():
                 elif poll_data['status'] == 'failed' and not st.session_state.analyzer_error:
                     st.session_state.analyzer_error = "Analyzer job failed."
 
-            except AnalyzerConfigError as e:
-                st.session_state.analyzer_status = 'failed'
-                st.session_state.analyzer_error = str(e)
-            except AnalyzerApiError as e:
-                st.session_state.analyzer_status = 'failed'
-                st.session_state.analyzer_error = str(e)
             except Exception as e:
                 st.session_state.analyzer_status = 'failed'
-                st.session_state.analyzer_error = str(e)
+                st.session_state.analyzer_error = report_error('Analyzer polling', e)
 
         if st.session_state.analyzer_status == 'running':
             st.info("⏳ Analyzer is running... refreshing status automatically.")
@@ -284,7 +281,7 @@ def render_csv_uploader():
                 st.error("⚠️ No valid rows found in CSV")
                 
         except Exception as e:
-            st.error(f"❌ Error reading CSV: {str(e)}")
+            st.error(f"❌ Error reading CSV: {report_error('CSV import', e)}")
 
 
 def render_manual_entry_form():
@@ -516,7 +513,7 @@ def render_certificate_generator():
             st.success(f"✅ Generated {len(st.session_state.people_list)} certificate(s) successfully!")
             
         except Exception as e:
-            st.error(f"❌ Error generating certificates: {str(e)}")
+            st.error(f"❌ Error generating certificates: {report_error('Certificate generation', e)}")
 
 
 def render_download_section():
@@ -581,7 +578,7 @@ def render_sidebar():
         )
 
         st.divider()
-        st.caption("Version 0.6.2 - Analyzer Integration & .env Support")
+        st.caption("Version 0.6.3 - Analyzer Integration & .env Support")
 
 
 def main():

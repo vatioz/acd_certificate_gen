@@ -269,7 +269,13 @@ To deploy on Azure App Service:
 3. Ensure `requirements.txt` is included in deployment
 4. Configure port binding in Azure portal
 
+The app has no login of its own. Put it behind Cloudflare Access before exposing it: see [docs/cloudflare-access.md](docs/cloudflare-access.md).
+
 ## Version History
+
+- **0.6.3** (2026-12-21)
+   - Errors from the analyzer, CSV import and certificate generation are now logged with a full traceback (visible in the App Service log stream); the message in the UI is unchanged
+   - Added a guide for restricting access to the deployed app with Cloudflare Access (`docs/cloudflare-access.md`)
 
 - **0.6.2** (2026-12-20)
    - Docker image runs as a non-root user, uses a base image pinned by version and digest, and keeps Streamlit's CORS and XSRF protection on
