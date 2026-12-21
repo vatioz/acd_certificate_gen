@@ -36,6 +36,8 @@ pip install pytest
 python -m pytest
 ```
 
+Every pull request runs the tests and a Docker build (`.github/workflows/pr-checks.yml`). Both must pass before the PR can be merged into `main`.
+
 ## Updating Dependencies
 
 `requirements.in` lists the direct dependencies. `requirements.txt` is a lockfile generated from it, with exact versions and hashes; don't edit it by hand. After changing `requirements.in`, regenerate the lockfile with [uv](https://docs.astral.sh/uv/):
