@@ -46,6 +46,8 @@ uv pip compile requirements.in --universal --python-version 3.11 --generate-hash
 
 Add `--upgrade` to move every package to its latest allowed version. The Docker image installs the lockfile with `pip install --require-hashes`.
 
+Dependabot (`.github/dependabot.yml`) opens weekly PRs that regenerate the lockfile, refresh the pinned Python base image (staying on 3.11), and update GitHub Actions.
+
 ## Usage
 
 ### Local secrets via `.env` (recommended)
