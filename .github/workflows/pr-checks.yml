@@ -26,7 +26,7 @@ jobs:
           python -m pip install pytest
 
       - name: Compile
-        run: python -m compileall -q app.py analyzer_client.py certificate_generator.py data_utils.py czech_names.py
+        run: python -m compileall -q app.py analyzer_client.py certificate_generator.py data_utils.py czech_names.py error_reporting.py
 
       - name: Run tests
         run: python -m pytest

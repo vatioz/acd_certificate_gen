@@ -20,6 +20,7 @@ COPY analyzer_client.py .
 COPY certificate_generator.py .
 COPY czech_names.py .
 COPY data_utils.py .
+COPY error_reporting.py .
 COPY OpenData_-_seznam_jmen_k_2026-01-31_v2.csv .
 
 # Run as an unprivileged user
