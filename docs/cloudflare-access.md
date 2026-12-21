@@ -23,15 +23,21 @@ Requirements: an App Service plan of Basic or higher (custom domains with HTTPS 
 
 The free App Service managed certificate can't be used here. It only renews while the CNAME points straight at `<app>.azurewebsites.net`, and a proxied Cloudflare record doesn't. Use a Cloudflare Origin CA certificate instead. It's valid for up to 15 years and works with Cloudflare's *Full (strict)* mode.
 
-1. In Cloudflare, open **SSL/TLS → Origin Server → Create Certificate**. Let Cloudflare generate the key, choose PEM, list `certs.example.com`, and pick a validity. Save the certificate as `origin.pem` and the private key as `origin.key`. The key can't be shown again.
-2. Create a password-protected PFX:
-   ```bash
-   openssl pkcs12 -export -out origin.pfx -inkey origin.key -in origin.pem
+1. Create the private key and a certificate request on your machine, so the key never leaves it. Windows doesn't put OpenSSL on the PATH, but Git for Windows ships it:
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\openssl.exe" req -new -newkey rsa:2048 -nodes -keyout origin.key -out origin.csr -subj "/CN=certs.example.com"
    ```
-3. In the App Service, open **Settings → Certificates → Bring your own certificates (.pfx) → Add certificate**, upload `origin.pfx` with its password.
-4. Back on **Custom domains**, add a TLS/SSL binding for `certs.example.com` with that certificate (SNI SSL).
-5. On **Settings → Configuration → General settings**, turn **HTTPS Only** on. Check that **Web sockets** is on, because Streamlit needs them.
-6. Delete `origin.key` and `origin.pem` from your machine, or keep them in a password manager. Never commit them.
+2. In Cloudflare, open **SSL/TLS → Origin Server → Create Certificate**, choose **Use my private key and CSR**, paste the contents of `origin.csr`, list `certs.example.com`, and pick a validity. Cloudflare then shows the certificate in a text box and has no download button. Copy its contents (the copy icon in the box) into a file named `origin.pem` and click **OK**.
+
+   If you choose **Generate private key and CSR with Cloudflare** instead, the page shows two boxes, the certificate and the private key. Copy each into `origin.pem` and `origin.key` before clicking **OK**. The key can't be shown again, and a certificate without its key is useless.
+3. Create a password-protected PFX:
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\openssl.exe" pkcs12 -export -out origin.pfx -inkey origin.key -in origin.pem
+   ```
+4. In the App Service, open **Settings → Certificates → Bring your own certificates (.pfx) → Add certificate**, upload `origin.pfx` with its password.
+5. Back on **Custom domains**, add a TLS/SSL binding for `certs.example.com` with that certificate (SNI SSL).
+6. On **Settings → Configuration → General settings**, turn **HTTPS Only** on. Check that **Web sockets** is on, because Streamlit needs them.
+7. Delete `origin.key`, `origin.csr`, `origin.pem` and `origin.pfx` from your machine, or keep them in a password manager. Never commit them.
 
 Cloudflare doesn't send expiry reminders for Origin CA certificates, so note the expiry date somewhere.
 
