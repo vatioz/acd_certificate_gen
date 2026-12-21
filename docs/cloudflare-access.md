@@ -48,10 +48,10 @@ Cloudflare doesn't send expiry reminders for Origin CA certificates, so note the
 
 ## 4. Create the Access application
 
-1. In Cloudflare **Zero Trust**, open **Access → Applications → Add an application → Self-hosted**.
-2. Set the application domain to `certs.example.com`.
-3. Add a policy with action **Allow** and the rule **Emails**, listing the addresses that may use the app.
-4. Under login methods, keep **One-time PIN**. Cloudflare emails a code and no identity provider is needed.
+1. Enable the one-time PIN login method. New Zero Trust accounts only have the *Cloudflare* identity provider, which lets in members of your Cloudflare account and would make everyone else create a Cloudflare account. In **Zero Trust → Integrations → Identity providers**, select **Add new identity provider → One-time PIN**.
+2. Open **Access → Applications → Add an application → Self-hosted** and set the application domain to `certs.example.com`.
+3. Add a policy with action **Allow** and the rule **Emails**, listing the addresses that may use the app. Leave **Override global multi-factor authentication settings** off. The emailed code is the login.
+4. In the application's login methods (accepted identity providers), select only **One-time PIN**, so users aren't sent to the Cloudflare sign-in. If the application has no such list, all configured providers are offered; then remove the Cloudflare provider under **Integrations → Identity providers**.
 5. Save, and set a session duration you're comfortable with.
 
 ## 5. Close the direct azurewebsites.net URL
