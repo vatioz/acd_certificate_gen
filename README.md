@@ -91,13 +91,16 @@ CONTENT_UNDERSTANDING_API_VERSION=2025-11-01
 CONTENT_UNDERSTANDING_REGION=<region-like-westeurope>
 
 AZURE_STORAGE_ACCOUNT_NAME=<your-storage-account-name>
-AZURE_STORAGE_ACCOUNT_KEY=<your-storage-account-key>
 AZURE_STORAGE_CONTAINER_NAME=<your-container-name>
 # Optional (defaults to https://<account>.blob.core.windows.net)
 AZURE_STORAGE_BLOB_ENDPOINT=https://<your-storage-account-name>.blob.core.windows.net
 ```
 
 Notes:
+- Blob Storage uses Microsoft Entra authentication (`DefaultAzureCredential`); there is no storage account key. The identity needs the **Storage Blob Data Contributor** role on the storage account (or container).
+  - On App Service, enable a system-assigned managed identity and assign it that role. For a user-assigned identity, also set `AZURE_CLIENT_ID` to its client ID.
+  - Locally, run `az login` with an account that has the same role.
+- The SAS URL sent to the analyzer is a read-only user delegation SAS that expires after 30 minutes.
 - Analyzer mode currently supports PDF input only.
 - Analyzer request follows Microsoft "Analyze a file" flow: file is uploaded to Azure Blob and submitted as a SAS URL in `inputs[].url`.
 - Temporary Blob source files are deleted automatically after analyzer completion (best effort).
@@ -272,6 +275,10 @@ To deploy on Azure App Service:
 The app has no login of its own. Put it behind Cloudflare Access before exposing it: see [docs/cloudflare-access.md](docs/cloudflare-access.md).
 
 ## Version History
+
+- **0.6.4** (2026-12-22)
+   - Blob Storage access uses Microsoft Entra (managed identity on App Service, `az login` locally) instead of `AZURE_STORAGE_ACCOUNT_KEY`; the analyzer receives a read-only user delegation SAS
+   - Fixed: the temporary Blob was never deleted because the read-only SAS can't delete; it is now deleted with the app's identity
 
 - **0.6.3** (2026-12-21)
    - Errors from the analyzer, CSV import and certificate generation are now logged with a full traceback (visible in the App Service log stream); the message in the UI is unchanged

@@ -1,6 +1,6 @@
 # Putting the app behind Cloudflare Access
 
-The app has no login of its own and holds Azure keys (Content Understanding and Blob Storage), so anyone who can reach the URL can use them. These steps put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) in front of it and close the direct `*.azurewebsites.net` URL. Only the email addresses you list can get in.
+The app has no login of its own and holds an Azure key (Content Understanding) and a managed identity with write access to Blob Storage, so anyone who can reach the URL can use them. These steps put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) in front of it and close the direct `*.azurewebsites.net` URL. Only the email addresses you list can get in.
 
 This is manual setup in the Cloudflare and Azure portals. Nothing in the repository changes when you do it.
 
