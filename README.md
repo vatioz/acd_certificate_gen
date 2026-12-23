@@ -271,6 +271,8 @@ To deploy on Azure App Service:
 
 The app has no login of its own. Put it behind Cloudflare Access before exposing it: see [docs/cloudflare-access.md](docs/cloudflare-access.md).
 
+Deploys run from GitHub Actions using OIDC (no stored Azure secrets), and the app reaches Blob Storage with its managed identity. One-time Azure and GitHub setup: [docs/azure-oidc-setup.md](docs/azure-oidc-setup.md).
+
 ## Version History
 
 - **0.6.3** (2026-12-21)
