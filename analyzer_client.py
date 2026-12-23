@@ -13,9 +13,12 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import unquote, urlparse
 from uuid import uuid4
 
 import requests
+from azure.core.exceptions import ResourceNotFoundError
+from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobSasPermissions, BlobServiceClient, ContentSettings, generate_blob_sas
 
 from data_utils import detect_gender_from_name
@@ -165,17 +168,15 @@ class ContentUnderstandingClient:
         }
 
 
-def upload_pdf_to_blob_and_get_sas_url(pdf_bytes: bytes, file_name: str, expiry_minutes: int = 30) -> str:
+def _storage_settings() -> Tuple[str, str, str]:
+    """Return (account_name, container_name, account_url) from the environment."""
     account_name = os.getenv("AZURE_STORAGE_ACCOUNT_NAME", "").strip()
-    account_key = os.getenv("AZURE_STORAGE_ACCOUNT_KEY", "").strip()
     container_name = os.getenv("AZURE_STORAGE_CONTAINER_NAME", "").strip()
     account_url = os.getenv("AZURE_STORAGE_BLOB_ENDPOINT", "").strip()
 
     missing = []
     if not account_name:
         missing.append("AZURE_STORAGE_ACCOUNT_NAME")
-    if not account_key:
-        missing.append("AZURE_STORAGE_ACCOUNT_KEY")
     if not container_name:
         missing.append("AZURE_STORAGE_CONTAINER_NAME")
 
@@ -187,7 +188,18 @@ def upload_pdf_to_blob_and_get_sas_url(pdf_bytes: bytes, file_name: str, expiry_
     if not account_url:
         account_url = f"https://{account_name}.blob.core.windows.net"
 
-    blob_service = BlobServiceClient(account_url=account_url, credential=account_key)
+    return account_name, container_name, account_url.rstrip("/")
+
+
+def _blob_service_client(account_url: str) -> BlobServiceClient:
+    # Managed identity on App Service; `az login` / environment credentials locally.
+    return BlobServiceClient(account_url=account_url, credential=DefaultAzureCredential())
+
+
+def upload_pdf_to_blob_and_get_sas_url(pdf_bytes: bytes, file_name: str, expiry_minutes: int = 30) -> str:
+    account_name, container_name, account_url = _storage_settings()
+
+    blob_service = _blob_service_client(account_url)
     container_client = blob_service.get_container_client(container_name)
     if not container_client.exists():
         container_client.create_container()
@@ -202,29 +214,45 @@ def upload_pdf_to_blob_and_get_sas_url(pdf_bytes: bytes, file_name: str, expiry_
         content_settings=ContentSettings(content_type="application/pdf"),
     )
 
+    # User delegation SAS: signed with an Entra-issued key, so no account key is needed.
+    now = datetime.now(timezone.utc)
+    expiry = now + timedelta(minutes=expiry_minutes)
+    delegation_key = blob_service.get_user_delegation_key(now, expiry)
     sas_token = generate_blob_sas(
         account_name=account_name,
-        account_key=account_key,
         container_name=container_name,
         blob_name=blob_name,
+        user_delegation_key=delegation_key,
         permission=BlobSasPermissions(read=True),
-        expiry=datetime.now(timezone.utc) + timedelta(minutes=expiry_minutes),
+        expiry=expiry,
     )
 
-    return f"{account_url.rstrip('/')}/{container_name}/{blob_name}?{sas_token}"
+    return f"{account_url}/{container_name}/{blob_name}?{sas_token}"
 
 
 def delete_blob_from_sas_url(blob_sas_url: str) -> bool:
-    """Delete a blob using its SAS URL. Returns True if deleted or already missing."""
+    """Delete the blob behind a SAS URL using the app identity (the SAS itself is read-only).
+
+    Returns True if deleted or already missing.
+    """
     if not blob_sas_url:
         return False
 
     try:
-        from azure.core.exceptions import ResourceNotFoundError
-        from azure.storage.blob import BlobClient
+        _, container_name, account_url = _storage_settings()
 
-        blob_client = BlobClient.from_blob_url(blob_sas_url)
-        blob_client.delete_blob(delete_snapshots="include")
+        parsed = urlparse(blob_sas_url)
+        expected = urlparse(account_url)
+        if parsed.scheme != expected.scheme or parsed.netloc != expected.netloc:
+            return False
+
+        url_container, _, blob_name = unquote(parsed.path).lstrip("/").partition("/")
+        if url_container != container_name or not blob_name:
+            return False
+
+        _blob_service_client(account_url).get_blob_client(container_name, blob_name).delete_blob(
+            delete_snapshots="include"
+        )
         return True
     except ResourceNotFoundError:
         return True
