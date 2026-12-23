@@ -13,6 +13,8 @@ Placeholders used below:
 
 Do steps 1 to 3 **before merging the workflow change**: a push to `main` starts the workflow.
 
+The commands are written for bash. In PowerShell, put each command on one line (or end lines with a backtick instead of `\`), and replace `$(...)` results with variables if you prefer.
+
 ## 1. App registration for GitHub Actions
 
 ```bash
@@ -32,7 +34,7 @@ Add a federated credential so only this repository's `main` branch can sign in. 
 ```
 
 ```bash
-az ad app federated-credential create --id <appId> --parameters federated.json
+az ad app federated-credential create --id <appId> --parameters "@federated.json"
 ```
 
 ## 2. Permissions for the deploy identity
@@ -88,7 +90,7 @@ This replaces the registry username and password on the App Service.
 az role assignment create --assignee-object-id <principalId> --assignee-principal-type ServicePrincipal \
   --role AcrPull --scope $(az acr show --name <acr> --query id -o tsv)
 
-az webapp config set --name <app> --resource-group <rg> --generic-configurations '{"acrUseManagedIdentityCreds": true}'
+az webapp config set --name <app> --resource-group <rg> --generic-configurations acrUseManagedIdentityCreds=true
 az webapp config appsettings delete --name <app> --resource-group <rg> \
   --setting-names DOCKER_REGISTRY_SERVER_USERNAME DOCKER_REGISTRY_SERVER_PASSWORD
 az acr update --name <acr> --admin-enabled false
