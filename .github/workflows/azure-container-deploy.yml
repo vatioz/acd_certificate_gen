@@ -52,10 +52,16 @@ jobs:
           ${{ vars.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
           ${{ vars.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ env.BUILD_TAG }}
 
-    - name: Restart Azure App Service (optional)
-      if: success() && vars.AZURE_WEBAPP_NAME != '' && vars.AZURE_RESOURCE_GROUP != ''
+    # The App Service is pinned to a build tag, so a restart alone would keep running the old image.
+    - name: Deploy new image to Azure App Service
+      if: vars.AZURE_WEBAPP_NAME != '' && vars.AZURE_RESOURCE_GROUP != ''
       env:
         AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
         AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-      run: az webapp restart --name "$AZURE_WEBAPP_NAME" --resource-group "$AZURE_RESOURCE_GROUP"
-      continue-on-error: true
+        IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ env.BUILD_TAG }}
+      run: |
+        az webapp config container set \
+          --name "$AZURE_WEBAPP_NAME" \
+          --resource-group "$AZURE_RESOURCE_GROUP" \
+          --container-image-name "$IMAGE" \
+          --output none

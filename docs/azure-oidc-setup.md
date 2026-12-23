@@ -44,7 +44,7 @@ az ad app federated-credential create --id <appId> --parameters "@federated.json
 az role assignment create --assignee <appId> --role AcrPush \
   --scope $(az acr show --name <acr> --query id -o tsv)
 
-# Restart the App Service (optional step in the workflow)
+# Change the App Service image tag (the workflow's deploy step)
 az role assignment create --assignee <appId> --role "Website Contributor" \
   --scope $(az webapp show --name <app> --resource-group <rg> --query id -o tsv)
 ```
@@ -62,7 +62,7 @@ gh variable set AZURE_WEBAPP_NAME --body <app>
 gh variable set AZURE_RESOURCE_GROUP --body <rg>
 ```
 
-If `AZURE_WEBAPP_NAME` or `AZURE_RESOURCE_GROUP` is unset, the restart step is skipped.
+If `AZURE_WEBAPP_NAME` or `AZURE_RESOURCE_GROUP` is unset, the deploy step is skipped and the image is only pushed to the registry.
 
 ## 4. Managed identity for the App Service
 
@@ -113,6 +113,6 @@ Also delete the old service principal (or its client secret) that `AZURE_CREDENT
 
 - [ ] Federated credential subject matches `repo:vatioz/acd_certificate_gen:ref:refs/heads/main`.
 - [ ] Repository variables from step 3 are set.
-- [ ] A manual run of the workflow (Actions, *Run workflow*) logs in, pushes `latest` and a `build-NNNNNN` tag, and restarts the app.
+- [ ] A manual run of the workflow (Actions, *Run workflow*) logs in, pushes `latest` and a `build-NNNNNN` tag, and points the app at that tag (`az webapp config show -n <app> -g <rg> --query linuxFxVersion`).
 - [ ] Analyzer upload works on the deployed app, with no `AZURE_STORAGE_ACCOUNT_KEY` setting.
 - [ ] Old secrets are deleted and the storage keys rotated.
