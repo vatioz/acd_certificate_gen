@@ -266,17 +266,20 @@ def render_csv_uploader():
         key="csv_uploader"
     )
     
-    if csv_file is not None:
+    if (
+        csv_file is not None
+        and csv_file.file_id != st.session_state.get('imported_csv_file_id')
+    ):
         try:
             imported_people, first_counter = parse_csv_file(csv_file)
             
             if imported_people:
                 apply_imported_people(imported_people, first_counter)
+                st.session_state.imported_csv_file_id = csv_file.file_id
                 
                 st.success(f"✅ Imported {len(imported_people)} people from CSV")
                 if first_counter is not None:
                     st.info(f"📊 Starting counter set to: {first_counter}")
-                st.rerun()
             else:
                 st.error("⚠️ No valid rows found in CSV")
                 
